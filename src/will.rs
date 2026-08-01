@@ -8,16 +8,8 @@ use heapless::String;
 const TOPIC_CAPACITY: usize = 128;
 type TopicString = String<TOPIC_CAPACITY>;
 
-fn validate_will_properties(properties: &[Property<'_>]) -> Result<(), ConfigError> {
-    for property in properties {
-        if !property.is_valid_for(PropertyContext::Will) {
-            return Err(ConfigError::InvalidConfig);
-        }
-    }
-    Ok(())
-}
+fn validate_will_properties(properties: &[Property<'_>]) -> Result<(), ConfigError> { panic!("STUB: not implemented") }
 
-/// MQTT will message.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Will<'a> {
     topic: TopicString,
@@ -28,55 +20,22 @@ pub struct Will<'a> {
 }
 
 impl<'a> Will<'a> {
-    /// Construct a will.
-    ///
-    /// Only MQTT v5 properties valid on will messages are accepted.
+    
     pub fn new(
         topic: &str,
         data: &'a [u8],
         properties: &'a [Property<'a>],
-    ) -> Result<Self, ConfigError> {
-        validate_will_properties(properties)?;
-        let topic = topic.try_into().map_err(|_| ConfigError::TopicTooLong)?;
+    ) -> Result<Self, ConfigError> { panic!("STUB: not implemented") }
 
-        Ok(Self {
-            topic,
-            data,
-            properties,
-            qos: QoS::AtMostOnce,
-            retained: Retain::NotRetained,
-        })
-    }
+    pub fn retained(mut self) -> Self { panic!("STUB: not implemented") }
 
-    /// Mark the will as retained.
-    pub fn retained(mut self) -> Self {
-        self.retained = Retain::Retained;
-        self
-    }
+    pub fn qos(mut self, qos: QoS) -> Self { panic!("STUB: not implemented") }
 
-    /// Set the will QoS.
-    pub fn qos(mut self, qos: QoS) -> Self {
-        self.qos = qos;
-        self
-    }
+    pub(crate) fn retained_flag(&self) -> Retain { panic!("STUB: not implemented") }
 
-    pub(crate) fn retained_flag(&self) -> Retain {
-        self.retained
-    }
-
-    pub(crate) fn qos_level(&self) -> QoS {
-        self.qos
-    }
+    pub(crate) fn qos_level(&self) -> QoS { panic!("STUB: not implemented") }
 }
 
 impl serde::Serialize for Will<'_> {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeStruct;
-
-        let mut item = serializer.serialize_struct("Will", 0)?;
-        item.serialize_field("properties", &Properties::from_slice(self.properties))?;
-        item.serialize_field("topic", &Utf8String(self.topic.as_str()))?;
-        item.serialize_field("data", &BinaryData(self.data))?;
-        item.end()
-    }
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { panic!("STUB: not implemented") }
 }

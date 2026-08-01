@@ -1,5 +1,4 @@
 #![cfg_attr(not(test), no_std)]
-#![doc = include_str!("../README.md")]
 
 mod config;
 mod de;
@@ -24,7 +23,7 @@ pub use types::{RetainHandling, SubscriptionOptions, TopicFilter};
 pub use will::Will;
 
 #[cfg(feature = "fuzzing")]
-#[doc(hidden)]
+
 pub mod fuzzing;
 
 use de::Error as DeError;
@@ -56,205 +55,164 @@ pub(crate) use discard_log as trace;
 #[cfg(not(feature = "defmt"))]
 pub(crate) use discard_log as warn;
 
-/// Default port number for unencrypted MQTT traffic.
 pub const MQTT_INSECURE_DEFAULT_PORT: u16 = 1883;
 
-/// Default port number for encrypted MQTT traffic.
 pub const MQTT_SECURE_DEFAULT_PORT: u16 = 8883;
 
-/// The quality-of-service for an MQTT message.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, TryFromPrimitive, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[repr(u8)]
 pub enum QoS {
-    /// Deliver at most once. No acknowledgment or retry.
+    
     AtMostOnce = 0,
-    /// Deliver at least once. Retries are possible.
+    
     AtLeastOnce = 1,
-    /// Deliver exactly once through the MQTT QoS 2 handshake.
+    
     ExactlyOnce = 2,
 }
 
-/// The retained status for an MQTT message.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, TryFromPrimitive)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[repr(u8)]
 pub(crate) enum Retain {
-    /// Do not retain the message on the broker.
+    
     NotRetained = 0,
-    /// Ask the broker to retain the message.
+    
     Retained = 1,
 }
 
-/// Configuration errors detected before a session is created.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, thiserror::Error)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[non_exhaustive]
 pub enum ConfigError {
-    /// The requested RX split does not fit in the provided backing buffer.
+    
     #[error("buffer split exceeds backing storage")]
     BufferSplit,
-    /// The configured client identifier exceeds the internal fixed-capacity storage.
+    
     #[error("provided client ID is too long")]
     ClientIdTooLong,
-    /// The configured topic exceeds the internal fixed-capacity storage.
+    
     #[error("provided topic is too long")]
     TopicTooLong,
-    /// One configuration setting was specified more than once.
+    
     #[error("configuration was specified more than once")]
     DuplicateConfig,
-    /// The provided configuration is not valid for MQTT.
+    
     #[error("invalid MQTT configuration")]
     InvalidConfig,
 }
 
-/// Failures caused by broker behavior or invalid inbound MQTT data.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, thiserror::Error)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[non_exhaustive]
 pub enum PeerError {
-    /// The broker explicitly rejected the operation with an MQTT reason code.
+    
     #[error("broker returned failure reason {0:?}")]
     Rejected(ReasonCode),
-    /// The broker sent an invalid MQTT packet or protocol state transition.
+    
     #[error("received an invalid MQTT packet")]
     InvalidPacket,
 }
 
-/// Local capacity and sizing failures.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, thiserror::Error)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[non_exhaustive]
 pub enum ResourceError {
-    /// Local fixed-capacity storage or packet scratch space was too small.
+    
     #[error("buffer is too small")]
     BufferTooSmall,
-    /// The requested or required packet exceeds the negotiated packet size limit.
+    
     #[error("packet is too large")]
     PacketTooLarge,
-    /// Internal tracking space for in-flight packet metadata was exhausted.
+    
     #[error("in-flight metadata capacity exhausted")]
     InflightExhausted,
 }
 
-/// Error returned from [`Connection::publish`].
-///
-/// `P` is the payload serialization error and `T` is the transport error.
 #[derive(Debug, PartialEq, thiserror::Error)]
 pub enum PubError<P, T> {
-    /// Session, transport, peer, or local resource failure.
+    
     #[error(transparent)]
     Session(#[from] Error<T>),
-    /// Payload serialization failed before the packet was sent.
+    
     #[error("payload serialization failed")]
     Payload(P),
 }
 
 impl<P, T> From<SerPubError<P>> for PubError<P, T> {
-    fn from(e: SerPubError<P>) -> Self {
-        match e {
-            SerPubError::Payload(e) => Self::Payload(e),
-            SerPubError::Encode(e) => Self::Session(Error::from(e)),
-        }
-    }
+    fn from(e: SerPubError<P>) -> Self { panic!("STUB: not implemented") }
 }
 
 impl<P, T> From<ProtocolError> for PubError<P, T> {
-    fn from(err: ProtocolError) -> Self {
-        Self::Session(err.into())
-    }
+    fn from(err: ProtocolError) -> Self { panic!("STUB: not implemented") }
 }
 
-/// Possible errors encountered during MQTT operation.
 #[derive(Debug, PartialEq, thiserror::Error)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[non_exhaustive]
 pub enum Error<E> {
-    /// Local buffers or in-flight state are not currently ready for the requested operation.
+    
     #[error("session is not ready")]
     NotReady,
-    /// The session is currently disconnected.
+    
     #[error("session is disconnected")]
     Disconnected,
-    /// The requested operation arguments are not valid.
+    
     #[error("invalid request")]
     InvalidRequest,
-    /// The broker rejected the operation or sent invalid MQTT data.
+    
     #[error(transparent)]
     Peer(PeerError),
-    /// Local buffers or in-flight state were insufficient for the requested operation.
+    
     #[error(transparent)]
     Resource(ResourceError),
-    /// Transport-layer failure during connect or I/O.
+    
     #[error("transport error: {0:?}")]
     Transport(E),
-    /// A write operation returned `Ok(0)` for a non-empty buffer.
+    
     #[error("transport write returned zero bytes")]
     WriteZero,
 }
 
 impl<E> From<ProtocolError> for Error<E> {
-    fn from(p: ProtocolError) -> Self {
-        match p {
-            ProtocolError::UnexpectedPacket
-            | ProtocolError::MalformedPacket
-            | ProtocolError::Deserialization(_) => Self::Peer(PeerError::InvalidPacket),
-            ProtocolError::InflightMetadataExhausted => {
-                Self::Resource(ResourceError::InflightExhausted)
-            }
-            ProtocolError::PacketTooLarge => Self::Resource(ResourceError::PacketTooLarge),
-            ProtocolError::Encode(err) => Self::from(err),
-        }
-    }
+    fn from(p: ProtocolError) -> Self { panic!("STUB: not implemented") }
 }
 
 impl<E> From<SerError> for Error<E> {
-    fn from(err: SerError) -> Self {
-        match err {
-            SerError::InsufficientMemory => Self::Resource(ResourceError::BufferTooSmall),
-            SerError::Custom => Self::InvalidRequest,
-        }
-    }
+    fn from(err: SerError) -> Self { panic!("STUB: not implemented") }
 }
 
 impl<E> From<DeError> for Error<E> {
-    fn from(err: DeError) -> Self {
-        let _ = err;
-        Self::Peer(PeerError::InvalidPacket)
-    }
+    fn from(err: DeError) -> Self { panic!("STUB: not implemented") }
 }
 
 impl<E> From<PeerError> for Error<E> {
-    fn from(err: PeerError) -> Self {
-        Self::Peer(err)
-    }
+    fn from(err: PeerError) -> Self { panic!("STUB: not implemented") }
 }
 
 impl<E> From<ResourceError> for Error<E> {
-    fn from(err: ResourceError) -> Self {
-        Self::Resource(err)
-    }
+    fn from(err: ResourceError) -> Self { panic!("STUB: not implemented") }
 }
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub(crate) enum ProtocolError {
-    /// The broker sent a packet that is invalid in the current protocol state.
+    
     #[error("received an unexpected MQTT packet")]
     UnexpectedPacket,
-    /// The broker sent malformed bytes.
+    
     #[error("received a malformed MQTT packet")]
     MalformedPacket,
-    /// Internal tracking space for in-flight packet metadata was exhausted.
+    
     #[error("in-flight metadata capacity exhausted")]
     InflightMetadataExhausted,
-    /// A required MQTT response exceeds the negotiated packet size limit.
+    
     #[error("required packet is too large")]
     PacketTooLarge,
-    /// Packet encoding failed.
+    
     #[error(transparent)]
     Encode(#[from] SerError),
-    /// Packet decoding failed.
+    
     #[error(transparent)]
     Deserialization(#[from] DeError),
 }

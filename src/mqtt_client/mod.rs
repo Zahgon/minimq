@@ -9,11 +9,6 @@ use crate::{
 };
 use embedded_io_async::{ErrorType, Read, Write};
 
-/// Transport trait required by [`Connection`].
-///
-/// Ordinary lack of inbound data must leave the read future pending. If `read()` returns
-/// `TimedOut` or `Interrupted`, [`Connection::poll`] treats that as
-/// transport failure and disconnects the connection.
 pub trait Io: Read + Write + ErrorType {}
 
 impl<T> Io for T where T: Read + Write + ErrorType {}
@@ -26,7 +21,6 @@ pub(crate) enum OpKind {
     Unsubscribe,
 }
 
-/// Handle for one outbound MQTT operation accepted into local session state.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct Op {
     kind: OpKind,
@@ -35,27 +29,19 @@ pub struct Op {
 }
 
 impl Op {
-    pub(crate) fn new(kind: OpKind, packet_id: u16, generation: u32) -> Self {
-        Self {
-            kind,
-            packet_id,
-            generation,
-        }
-    }
+    pub(crate) fn new(kind: OpKind, packet_id: u16, generation: u32) -> Self { panic!("STUB: not implemented") }
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) enum OpStatus {
-    /// The operation is still present in local in-flight state.
+    
     Pending,
-    /// The operation is no longer pending in this session generation.
+    
     Complete,
-    /// The local session state that could complete this operation was discarded.
+    
     Invalidated,
 }
 
-/// Inbound MQTT `PUBLISH` surfaced by [`Connection::recv`] and by
-/// [`Connection::drive`] / [`Connection::poll`] when they return `Some(...)`.
 #[derive(Debug)]
 pub struct InboundPublish<'a> {
     topic: &'a str,
@@ -72,81 +58,45 @@ impl<'a> InboundPublish<'a> {
         properties: Properties<'a>,
         retain: Retain,
         qos: QoS,
-    ) -> Self {
-        Self {
-            topic,
-            payload,
-            properties,
-            retain,
-            qos,
-        }
-    }
+    ) -> Self { panic!("STUB: not implemented") }
 
-    /// Return the inbound topic name.
     pub const fn topic(&self) -> &'a str {
         self.topic
     }
 
-    /// Return the inbound payload bytes.
     pub const fn payload(&self) -> &'a [u8] {
         self.payload
     }
 
-    /// Return the inbound MQTT v5 properties.
     pub const fn properties(&self) -> &Properties<'a> {
         &self.properties
     }
 
-    /// Return whether the broker marked this message as retained.
     pub const fn retained(&self) -> bool {
         matches!(self.retain, Retain::Retained)
     }
 
-    /// Return the inbound QoS level.
     pub const fn qos(&self) -> QoS {
         self.qos
     }
 
-    /// Return the MQTT v5 response topic, if present.
-    pub fn response_topic(&'a self) -> Option<&'a str> {
-        self.properties.response_topic()
-    }
+    pub fn response_topic(&'a self) -> Option<&'a str> { panic!("STUB: not implemented") }
 
-    /// Return MQTT v5 correlation data, if present.
-    pub fn correlation_data(&'a self) -> Option<&'a [u8]> {
-        self.properties.correlation_data()
-    }
+    pub fn correlation_data(&'a self) -> Option<&'a [u8]> { panic!("STUB: not implemented") }
 
-    fn response_target(&'a self) -> Option<ResponseTarget<'a>> {
-        Some(ResponseTarget {
-            topic: self.response_topic()?,
-            correlation_data: self.correlation_data(),
-        })
-    }
+    fn response_target(&'a self) -> Option<ResponseTarget<'a>> { panic!("STUB: not implemented") }
 
-    /// Build a direct reply publication when the inbound message carries a response topic.
-    pub fn reply<P>(&'a self, payload: P) -> Option<Publication<'a, P>> {
-        self.response_target()
-            .map(|target| target.publication(payload))
-    }
+    pub fn reply<P>(&'a self, payload: P) -> Option<Publication<'a, P>> { panic!("STUB: not implemented") }
 
-    /// Copy the response target into fixed-capacity owned storage.
-    ///
-    /// Use this when the reply has to outlive the borrowed inbound packet.
     pub fn reply_owned<const TOPIC: usize, const CORRELATION: usize>(
         &'a self,
-    ) -> Result<Option<OwnedResponseTarget<TOPIC, CORRELATION>>, ResourceError> {
-        self.response_target()
-            .map(ResponseTarget::to_owned)
-            .transpose()
-    }
+    ) -> Result<Option<OwnedResponseTarget<TOPIC, CORRELATION>>, ResourceError> { panic!("STUB: not implemented") }
 }
 
-/// Output of [`Session::connect`](crate::Session::connect).
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum ConnectEvent {
-    /// The broker created a fresh session.
+    
     Connected,
-    /// The broker resumed the existing session.
+    
     Reconnected,
 }

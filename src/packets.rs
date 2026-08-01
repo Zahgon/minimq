@@ -20,45 +20,7 @@ pub(crate) struct Connect<'a> {
 }
 
 impl serde::Serialize for Connect<'_> {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut flags: u8 = 0;
-        if self.clean_start {
-            flags |= 1 << 1;
-        }
-
-        if let Some(will) = &self.will {
-            // Update the flags for the will parameters. Indicate that the will is present, the QoS of
-            // the will message, and whether or not the will message should be retained.
-            flags |= 1 << 2;
-            flags |= (will.qos_level() as u8) << 3;
-            if will.retained_flag() == Retain::Retained {
-                flags |= 1 << 5;
-            }
-        }
-
-        if self.auth.is_some() {
-            flags |= 1 << 6;
-            flags |= 1 << 7;
-        }
-
-        let mut item = serializer.serialize_struct("Connect", 0)?;
-        item.serialize_field("protocol_name", &Utf8String("MQTT"))?;
-        item.serialize_field("protocol_version", &5u8)?;
-        item.serialize_field("flags", &flags)?;
-        item.serialize_field("keep_alive", &self.keepalive)?;
-        item.serialize_field("properties", &self.properties)?;
-        item.serialize_field("client_id", &self.client_id)?;
-        if let Some(will) = &self.will {
-            item.serialize_field("will", will)?;
-        }
-
-        if let Some(auth) = &self.auth {
-            item.serialize_field("user_name", &Utf8String(auth.user_name()))?;
-            item.serialize_field("password", &BinaryData(auth.password()))?;
-        }
-
-        item.end()
-    }
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { panic!("STUB: not implemented") }
 }
 
 #[derive(Debug, Deserialize)]
@@ -93,17 +55,7 @@ pub(crate) struct Publish<'a, P> {
 }
 
 impl<P> core::fmt::Debug for Publish<'_, P> {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.debug_struct("Publish")
-            .field("topic", &self.topic)
-            .field("packet_id", &self.packet_id)
-            .field("properties", &self.properties)
-            .field("retain", &self.retain)
-            .field("qos", &self.qos)
-            .field("dup", &self.dup)
-            .field("payload", &"<deferred>")
-            .finish()
-    }
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result { panic!("STUB: not implemented") }
 }
 
 #[derive(Debug, Serialize)]
@@ -124,27 +76,13 @@ pub(crate) struct Unsubscribe<'a> {
 }
 
 impl serde::Serialize for Unsubscribe<'_> {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut item = serializer.serialize_struct("Unsubscribe", 0)?;
-        item.serialize_field("packet_id", &self.packet_id)?;
-        item.serialize_field("properties", &self.properties)?;
-        item.serialize_field("topics", &TopicFilters(self.topics))?;
-        item.end()
-    }
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { panic!("STUB: not implemented") }
 }
 
 struct TopicFilters<'a>(&'a [&'a str]);
 
 impl serde::Serialize for TopicFilters<'_> {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeSeq;
-
-        let mut seq = serializer.serialize_seq(Some(self.0.len()))?;
-        for topic in self.0 {
-            seq.serialize_element(&Utf8String(topic))?;
-        }
-        seq.end()
-    }
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { panic!("STUB: not implemented") }
 }
 
 #[derive(Debug, Serialize)]
@@ -196,7 +134,6 @@ pub(crate) struct PubComp<'a> {
     pub(crate) reason: Reason<'a>,
 }
 
-/// MQTT `DISCONNECT` packet.
 #[derive(Debug, Serialize)]
 pub struct Disconnect<'a> {
     reason_code: Option<ReasonCode>,
@@ -204,13 +141,11 @@ pub struct Disconnect<'a> {
 }
 
 impl Default for Disconnect<'_> {
-    fn default() -> Self {
-        Self::success()
-    }
+    fn default() -> Self { panic!("STUB: not implemented") }
 }
 
 impl Disconnect<'_> {
-    /// Construct a minimal successful `DISCONNECT`.
+    
     pub const fn success() -> Self {
         Self {
             reason_code: None,
@@ -218,7 +153,6 @@ impl Disconnect<'_> {
         }
     }
 
-    /// Construct a `DISCONNECT` with an explicit reason code.
     pub const fn with_reason(reason_code: ReasonCode) -> Self {
         Self {
             reason_code: Some(reason_code),
@@ -226,14 +160,13 @@ impl Disconnect<'_> {
         }
     }
 
-    /// Ask the broker to publish the configured Will immediately.
     pub const fn with_will() -> Self {
         Self::with_reason(ReasonCode::DisconnectWithWill)
     }
 }
 
 impl<'a> Disconnect<'a> {
-    /// Attach MQTT v5 DISCONNECT properties.
+    
     pub const fn with_properties(mut self, properties: &'a [Property<'a>]) -> Self {
         if self.reason_code.is_none() {
             self.reason_code = Some(ReasonCode::Success);
@@ -242,33 +175,15 @@ impl<'a> Disconnect<'a> {
         self
     }
 
-    /// Return the reason code, defaulting to `Success` when omitted on the wire.
-    pub fn reason_code(&self) -> ReasonCode {
-        self.reason_code.unwrap_or(ReasonCode::Success)
-    }
+    pub fn reason_code(&self) -> ReasonCode { panic!("STUB: not implemented") }
 
-    /// Return the property block when it was present on the wire or builder.
     pub const fn properties(&self) -> Option<&Properties<'a>> {
         self.properties.as_ref()
     }
 }
 
 impl<'a, 'de: 'a> Deserialize<'de> for Disconnect<'a> {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        struct Wire<'a> {
-            #[serde(default)]
-            reason_code: Option<ReasonCode>,
-            #[serde(borrow, default)]
-            properties: Option<Properties<'a>>,
-        }
-
-        let wire = Wire::deserialize(deserializer)?;
-        Ok(Self {
-            reason_code: wire.reason_code,
-            properties: wire.properties,
-        })
-    }
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> { panic!("STUB: not implemented") }
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -278,33 +193,14 @@ pub(crate) struct Reason<'a> {
 }
 
 impl From<ReasonCode> for Reason<'_> {
-    fn from(code: ReasonCode) -> Self {
-        Self {
-            reason: Some(ReasonData {
-                code,
-                _properties: None,
-            }),
-        }
-    }
+    fn from(code: ReasonCode) -> Self { panic!("STUB: not implemented") }
 }
 
 impl<'a> Reason<'a> {
     #[cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
-    pub(crate) fn with_properties(code: ReasonCode, properties: &'a [Property<'a>]) -> Self {
-        Self {
-            reason: Some(ReasonData {
-                code,
-                _properties: Some(Properties::from_slice(properties)),
-            }),
-        }
-    }
+    pub(crate) fn with_properties(code: ReasonCode, properties: &'a [Property<'a>]) -> Self { panic!("STUB: not implemented") }
 
-    pub(crate) fn code(&self) -> ReasonCode {
-        self.reason
-            .as_ref()
-            .map(|data| data.code)
-            .unwrap_or(ReasonCode::Success)
-    }
+    pub(crate) fn code(&self) -> ReasonCode { panic!("STUB: not implemented") }
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -330,11 +226,11 @@ mod tests {
     #[test]
     pub fn serialize_publish() {
         let good_publish: [u8; 10] = [
-            0x30, // Publish message
-            0x08, // Remaining length (8)
-            0x00, 0x03, 0x41, 0x42, 0x43, // Topic: ABC
-            0x00, // Properties length
-            0xAB, 0xCD, // Payload
+            0x30, 
+            0x08, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
+            0x00, 
+            0xAB, 0xCD, 
         ];
 
         let header = PublishHeader {
@@ -356,12 +252,12 @@ mod tests {
     #[test]
     pub fn serialize_publish_qos1() {
         let good_publish: [u8; 12] = [
-            0x32, // Publish message
-            0x0a, // Remaining length (10)
-            0x00, 0x03, 0x41, 0x42, 0x43, // Topic: ABC
-            0xBE, 0xEF, // Packet identifier
-            0x00, // Properties length
-            0xAB, 0xCD, // Payload
+            0x32, 
+            0x0a, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
+            0xBE, 0xEF, 
+            0x00, 
+            0xAB, 0xCD, 
         ];
 
         let header = PublishHeader {
@@ -383,12 +279,12 @@ mod tests {
     #[test]
     pub fn serialize_publish_qos1_dup() {
         let good_publish: [u8; 12] = [
-            0x3A, // Publish message, QoS 1, DUP
-            0x0a, // Remaining length (10)
-            0x00, 0x03, 0x41, 0x42, 0x43, // Topic: ABC
-            0xBE, 0xEF, // Packet identifier
-            0x00, // Properties length
-            0xAB, 0xCD, // Payload
+            0x3A, 
+            0x0a, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
+            0xBE, 0xEF, 
+            0x00, 
+            0xAB, 0xCD, 
         ];
 
         let header = PublishHeader {
@@ -410,12 +306,12 @@ mod tests {
     #[test]
     fn serialize_subscribe() {
         let good_subscribe: [u8; 11] = [
-            0x82, // Subscribe request
-            0x09, // Remaining length (11)
-            0x00, 0x10, // Packet identifier (16)
-            0x00, // Property length
-            0x00, 0x03, 0x41, 0x42, 0x43, // Topic: ABC
-            0x00, // Options byte = 0
+            0x82, 
+            0x09, 
+            0x00, 0x10, 
+            0x00, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
+            0x00, 
         ];
 
         let subscribe = Subscribe {
@@ -434,11 +330,11 @@ mod tests {
     #[test]
     fn serialize_unsubscribe() {
         let good_unsubscribe: [u8; 10] = [
-            0xA2, // Unsubscribe request
-            0x08, // Remaining length (8)
-            0x00, 0x10, // Packet identifier (16)
-            0x00, // Property length
-            0x00, 0x03, 0x41, 0x42, 0x43, // Topic: ABC
+            0xA2, 
+            0x08, 
+            0x00, 0x10, 
+            0x00, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
         ];
 
         let unsubscribe = Unsubscribe {
@@ -457,12 +353,12 @@ mod tests {
     #[test]
     pub fn serialize_publish_with_properties() {
         let good_publish: [u8; 14] = [
-            0x30, // Publish message
-            0x0c, // Remaining length (14)
-            0x00, 0x03, 0x41, 0x42, 0x43, // Topic: ABC
-            0x04, // Properties length - 1 property encoding a string of length 4
-            0x08, 0x00, 0x01, 0x41, // Response topic "A"
-            0xAB, 0xCD, // Payload
+            0x30, 
+            0x0c, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
+            0x04, 
+            0x08, 0x00, 0x01, 0x41, 
+            0xAB, 0xCD, 
         ];
 
         let header = PublishHeader {
@@ -484,12 +380,12 @@ mod tests {
     #[test]
     pub fn serialize_publish_with_user_prop() {
         let good_publish: [u8; 17] = [
-            0x30, // Publish message
-            0x0f, // Remaining length (15)
-            0x00, 0x03, 0x41, 0x42, 0x43, // Topic: ABC
-            0x07, // Properties length - 1 property encoding a string pair, each of length 1
-            0x26, 0x00, 0x01, 0x41, 0x00, 0x01, 0x42, // UserProperty("A", "B")
-            0xAB, 0xCD, // Payload
+            0x30, 
+            0x0f, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
+            0x07, 
+            0x26, 0x00, 0x01, 0x41, 0x00, 0x01, 0x42, 
+            0xAB, 0xCD, 
         ];
 
         let header = PublishHeader {
@@ -511,13 +407,13 @@ mod tests {
     #[test]
     fn serialize_connect() {
         let good_serialized_connect: [u8; 18] = [
-            0x10, // Connect
-            0x10, // Remaining length (16)
-            0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x05, // MQTT5 header
-            0x02, // Flags (Clean start)
-            0x00, 0x0a, // Keep-alive (10)
-            0x00, // Properties length
-            0x00, 0x03, 0x41, 0x42, 0x43, // ABC client ID
+            0x10, 
+            0x10, 
+            0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x05, 
+            0x02, 
+            0x00, 0x0a, 
+            0x00, 
+            0x00, 0x03, 0x41, 0x42, 0x43, 
         ];
 
         let mut buffer: [u8; 900] = [0; 900];
@@ -539,27 +435,23 @@ mod tests {
     fn serialize_connect_with_will() {
         #[rustfmt::skip]
         let good_serialized_connect: [u8; 28] = [
-            0x10, // Connect
-            26, // Remaining length
+            0x10, 
+            26, 
     
-            // Header: "MQTT5"
             0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x05,
     
-            // Flags: Clean start, will present, will not retained, will QoS = 0,
             0b0000_0110,
     
-            // Keep-alive: 10 seconds
             0x00, 0x0a,
     
-            // Connected Properties: None
             0x00,
-            // Client ID: "ABC"
+            
             0x00, 0x03, 0x41, 0x42, 0x43,
-            // Will properties: None
+            
             0x00,
-            // Will topic: "EFG"
+            
             0x00, 0x03, 0x45, 0x46, 0x47,
-            // Will payload: [0xAB, 0xCD]
+            
             0x00, 0x02, 0xAB, 0xCD,
         ];
 
@@ -585,8 +477,8 @@ mod tests {
     #[test]
     fn serialize_ping_req() {
         let good_ping_req: [u8; 2] = [
-            0xc0, // Ping
-            0x00, // Remaining length (0)
+            0xc0, 
+            0x00, 
         ];
 
         let mut buffer: [u8; 1024] = [0; 1024];
@@ -619,11 +511,11 @@ mod tests {
     #[test]
     fn serialize_pubrel() {
         let good_pubrel: [u8; 5] = [
-            6 << 4 | 0b10, // PubRel
-            0x03,          // Remaining length
+            6 << 4 | 0b10, 
+            0x03,          
             0x00,
-            0x05, // Identifier
-            0x10, // Response Code
+            0x05, 
+            0x10, 
         ];
 
         let pubrel = PubRel {
@@ -641,11 +533,11 @@ mod tests {
     #[test]
     fn serialize_puback() {
         let good_puback: [u8; 5] = [
-            4 << 4, // PubAck
-            0x03,   // Remaining length
+            4 << 4, 
+            0x03,   
             0x00,
-            0x15, // Identifier
-            0x00, // Response Code
+            0x15, 
+            0x00, 
         ];
 
         let pubrel = PubAck {
@@ -668,11 +560,11 @@ mod tests {
     #[test]
     fn serialize_pubcomp() {
         let good_pubcomp: [u8; 5] = [
-            7 << 4, // PubComp
-            0x03,   // Remaining length
+            7 << 4, 
+            0x03,   
             0x00,
-            0x15, // Identifier
-            0x00, // Response Code
+            0x15, 
+            0x00, 
         ];
 
         let pubrel = PubComp {

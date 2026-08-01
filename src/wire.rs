@@ -1,4 +1,3 @@
-//! Internal MQTT wire-format helpers.
 
 use crate::{
     Retain,
@@ -10,22 +9,12 @@ use crate::{
 use num_enum::TryFromPrimitive;
 use serde::ser::SerializeStruct;
 
-/// MQTT binary data field.
 #[derive(Copy, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub(crate) struct BinaryData<'a>(pub(crate) &'a [u8]);
 
 impl serde::Serialize for BinaryData<'_> {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::Error;
-
-        let len = u16::try_from(self.0.len())
-            .map_err(|_| S::Error::custom("Provided binary data is too long"))?;
-        let mut item = serializer.serialize_struct("_BinaryData", 0)?;
-        item.serialize_field("_len", &len)?;
-        item.serialize_field("_data", self.0)?;
-        item.end()
-    }
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { panic!("STUB: not implemented") }
 }
 
 struct BinaryDataVisitor;
@@ -33,37 +22,21 @@ struct BinaryDataVisitor;
 impl<'de> serde::de::Visitor<'de> for BinaryDataVisitor {
     type Value = BinaryData<'de>;
 
-    fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-        write!(formatter, "BinaryData")
-    }
+    fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result { panic!("STUB: not implemented") }
 
-    fn visit_borrowed_bytes<E: serde::de::Error>(self, data: &'de [u8]) -> Result<Self::Value, E> {
-        Ok(BinaryData(data))
-    }
+    fn visit_borrowed_bytes<E: serde::de::Error>(self, data: &'de [u8]) -> Result<Self::Value, E> { panic!("STUB: not implemented") }
 }
 
 impl<'de> serde::de::Deserialize<'de> for BinaryData<'de> {
-    fn deserialize<D: serde::de::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_bytes(BinaryDataVisitor)
-    }
+    fn deserialize<D: serde::de::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> { panic!("STUB: not implemented") }
 }
 
-/// MQTT UTF-8 string field.
 #[derive(Copy, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub(crate) struct Utf8String<'a>(pub(crate) &'a str);
 
 impl serde::Serialize for Utf8String<'_> {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::Error;
-
-        let len = u16::try_from(self.0.len())
-            .map_err(|_| S::Error::custom("Provided string is too long"))?;
-        let mut item = serializer.serialize_struct("_Utf8String", 0)?;
-        item.serialize_field("_len", &len)?;
-        item.serialize_field("_string", self.0)?;
-        item.end()
-    }
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { panic!("STUB: not implemented") }
 }
 
 struct Utf8StringVisitor<'a> {
@@ -73,21 +46,13 @@ struct Utf8StringVisitor<'a> {
 impl<'a, 'de: 'a> serde::de::Visitor<'de> for Utf8StringVisitor<'a> {
     type Value = Utf8String<'a>;
 
-    fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-        write!(formatter, "Utf8String")
-    }
+    fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result { panic!("STUB: not implemented") }
 
-    fn visit_borrowed_str<E: serde::de::Error>(self, data: &'de str) -> Result<Self::Value, E> {
-        Ok(Utf8String(data))
-    }
+    fn visit_borrowed_str<E: serde::de::Error>(self, data: &'de str) -> Result<Self::Value, E> { panic!("STUB: not implemented") }
 }
 
 impl<'a, 'de: 'a> serde::de::Deserialize<'de> for Utf8String<'a> {
-    fn deserialize<D: serde::de::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_str(Utf8StringVisitor {
-            _data: core::marker::PhantomData,
-        })
-    }
+    fn deserialize<D: serde::de::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> { panic!("STUB: not implemented") }
 }
 
 #[derive(Copy, Clone, Debug, TryFromPrimitive)]
@@ -114,9 +79,7 @@ pub(crate) enum MessageType {
 pub(crate) trait ControlPacket {
     const MESSAGE_TYPE: MessageType;
 
-    fn fixed_header_flags(&self) -> u8 {
-        0
-    }
+    fn fixed_header_flags(&self) -> u8 { panic!("STUB: not implemented") }
 }
 
 impl ControlPacket for Connect<'_> {
@@ -128,16 +91,7 @@ impl ControlPacket for ConnAck<'_> {
 }
 
 impl PublishHeader<'_> {
-    pub(crate) fn fixed_header_flags(&self) -> u8 {
-        let mut flags = (self.qos as u8) << 1;
-        if self.retain == Retain::Retained {
-            flags |= 1;
-        }
-        if self.dup {
-            flags |= 1 << 3;
-        }
-        flags
-    }
+    pub(crate) fn fixed_header_flags(&self) -> u8 { panic!("STUB: not implemented") }
 }
 
 impl ControlPacket for PubAck<'_> {
@@ -151,9 +105,7 @@ impl ControlPacket for PubRec<'_> {
 impl ControlPacket for PubRel<'_> {
     const MESSAGE_TYPE: MessageType = MessageType::PubRel;
 
-    fn fixed_header_flags(&self) -> u8 {
-        0b0010
-    }
+    fn fixed_header_flags(&self) -> u8 { panic!("STUB: not implemented") }
 }
 
 impl ControlPacket for PubComp<'_> {
@@ -163,9 +115,7 @@ impl ControlPacket for PubComp<'_> {
 impl ControlPacket for Subscribe<'_> {
     const MESSAGE_TYPE: MessageType = MessageType::Subscribe;
 
-    fn fixed_header_flags(&self) -> u8 {
-        0b0010 | ((self.dup as u8) << 3)
-    }
+    fn fixed_header_flags(&self) -> u8 { panic!("STUB: not implemented") }
 }
 
 impl ControlPacket for SubAck<'_> {
@@ -175,9 +125,7 @@ impl ControlPacket for SubAck<'_> {
 impl ControlPacket for Unsubscribe<'_> {
     const MESSAGE_TYPE: MessageType = MessageType::Unsubscribe;
 
-    fn fixed_header_flags(&self) -> u8 {
-        0b0010 | ((self.dup as u8) << 3)
-    }
+    fn fixed_header_flags(&self) -> u8 { panic!("STUB: not implemented") }
 }
 
 impl ControlPacket for UnsubAck<'_> {
